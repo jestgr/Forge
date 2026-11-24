@@ -21,7 +21,8 @@ metrics: HR zones, best efforts, live averages, work + splits.
 
 ## Part 2 — 4×4 on the bike (Jeff, 2026-11-23)
 - [x] Combined screen (4×4 countdown in the ride view), HR target during hard, intervals on charts + table (D63). forge-v22.
-- [ ] Jeff: push → Obtainium update → try §8 of `docs/ECHELON-TEST.md`.
+- [x] Pushed; run #15 built `debug-15`.
+- [ ] Jeff: Obtainium update → try §8 of `docs/ECHELON-TEST.md`.
 
 ## Progress
 - [x] Core metrics + tests (6dc916f).
