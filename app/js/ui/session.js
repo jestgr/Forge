@@ -12,8 +12,12 @@ import { fmtClock, fmtDate, fmtMinutes, repsNumber, uid, rng } from '../core/uti
 import { openPicker, editExercise, targetText } from './library.js';
 import { openRunner } from './runner.js';
 import { PROTOCOL_4X4, COOLDOWN } from '../core/model.js';
-import { settle } from '../core/timeline.js';
+import { settle, position, runSeconds } from '../core/timeline.js';
 import { unlockAudio } from '../platform/cues.js';
+import { bikeRide, startRide, stopRide, cancelRide, setHardSource } from '../platform/bike.js';
+import { rideValues, isBikeExercise } from '../core/bike.js';
+import { thumbnail } from '../core/chart.js';
+import { bikePanel, openRideView, openRideDone, setIntervalSource } from './ride.js';
 
 /** @typedef {import('../core/model.js').Session} Session */
 /** @typedef {import('../core/model.js').SessionItem} SessionItem */
@@ -178,20 +182,24 @@ function stepper(f, values) {
       h('button', { class: 'icon-btn', type: 'button', 'aria-label': `More ${name}`, onclick: () => bump(STEP[f]) }, '+')));
 }
 
-/** Log a new set, or edit / delete set number `setIndex`. */
-function openLogSheet(itemId, category, setIndex = null) {
+/**
+ * Log a new set, or edit / delete set number `setIndex`. `preset` (from a bike ride) pre-fills the values and
+ * adds its fields (e.g. distance) even if the exercise doesn't track them; saving marks the ride as logged.
+ */
+function openLogSheet(itemId, category, setIndex = null, preset = null) {
   const s = store.activeSession();
   const item = findItem(s, itemId)?.item;
   if (!item) return;
   const editing = setIndex !== null;
-  const fields = fieldsFor(item);
+  const own = fieldsFor(item);
+  const fields = preset ? FIELDS.map((x) => x[0]).filter((f) => own.includes(f) || f in preset) : own;
   const values = editing
     ? Object.fromEntries(fields.map((f) => [f, item.sets[setIndex][fieldKey(f)] ?? '']))
-    : prefill(item, category, s.id);
-  const tip = !editing && !item.sets.length ? suggest(exerciseHistory(item.exerciseId, state.sessions, 10, s.id), item.targets, category) : null;
+    : { ...prefill(item, category, s.id), ...(preset || {}) };
+  const tip = !editing && !preset && !item.sets.length ? suggest(exerciseHistory(item.exerciseId, state.sessions, 10, s.id), item.targets, category) : null;
 
   openSheet((close) => h('div', { class: 'stack' },
-    sheetHead(editing ? `Set ${setIndex + 1}` : `Set ${item.sets.length + 1}`, close),
+    sheetHead(editing ? `Set ${setIndex + 1}` : preset ? 'Log ride' : `Set ${item.sets.length + 1}`, close),
     h('p', null, h('strong', null, item.name), ' ', h('span', { class: 'target' }, targetText(effectiveTargets(item.targets, category)))),
     tip ? h('p', { class: 'small muted' }, tip.text) : null,
     ...fields.map((f) => stepper(f, values)),
@@ -205,6 +213,7 @@ function openLogSheet(itemId, category, setIndex = null) {
         if (!it) return x;
         if (editing) { it.sets[setIndex] = set; return x; }
         it.sets.push(set);
+        if (preset && it.ride) it.ride.logged = true;
         let y = x.clockStartedAt == null ? clock.start(x, set.at) : clock.resume(x, set.at);
         return clock.afterSet(y, set.at, category === 'cardio' ? 0 : effectiveTargets(it.targets, category).restSec || 0);
       });
@@ -254,16 +263,37 @@ async function begin4x4(itemId) {
   show4x4(itemId);
 }
 
-function show4x4(itemId) {
+/** Interval engine settings for the 4×4 on this exercise (saved on the item), or null if none is running. */
+function protoConfig(itemId) {
   const p = findItem(store.activeSession(), itemId)?.item.protocol;
-  if (!protoRunning(p)) return;
+  if (!protoRunning(p)) return null;
   const patch = (fields) => update((x) => { const q = findItem(x, itemId)?.item.protocol; if (q) Object.assign(q, fields); });
-  openRunner({
+  return {
     title: '4×4 protocol', script: PROTOCOL_4X4,
     run: { startedAt: p.startedAt, pausedMs: p.pausedMs || 0, pausedAt: p.pausedAt ?? null, skipSec: p.skipSec || 0 },
     save: (run) => patch(run),
     onDone: (run) => patch({ ...run, completedAt: settle(PROTOCOL_4X4, run, now()).endAt, hardDone: 4 }),
     onStop: (run, workDone) => patch({ ...run, endedAt: now(), hardDone: workDone }),
+  };
+}
+
+// 4×4 on the bike: the ride view runs the intervals too (one combined screen), and ride data is tagged with the
+// hard interval so charts and the summary can show them.
+setIntervalSource((itemId) => protoConfig(itemId));
+setHardSource((itemId) => {
+  const p = findItem(store.activeSession(), itemId)?.item.protocol;
+  if (!protoRunning(p)) return undefined;
+  const pos = position(PROTOCOL_4X4, runSeconds(p, now()));
+  if (pos.done || !pos.segment) return undefined;
+  return pos.segment.type === 'work' ? pos.workDone + 1 : 0;
+});
+
+function show4x4(itemId) {
+  const cfg = protoConfig(itemId);
+  if (!cfg) return;
+  if (bikeRide()?.itemId === itemId) { openRideView(endRide); return; } // riding this exercise: one combined screen
+  openRunner({
+    ...cfg,
     doneView: (close) => h('div', { class: 'runner rest' },
       h('div', { style: { flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '16px' } },
         h('div', { class: 'phase' }, '4×4 complete'),
@@ -295,24 +325,64 @@ function protocolView(it) {
     } }, 'Restart'));
 }
 
+// ---------- Echelon bike ----------
+// Pure Cardio rides in a full-screen view; a cardio add-on gets a small live panel in its card. On stop the
+// ride (summary + small chart picture) is kept on the exercise, the full chart is shown, then Log set opens
+// pre-filled so the values can be checked before saving.
+const isPureCardio = () => store.activeSession()?.split === 'pure-cardio';
+
+async function beginRide(itemId) {
+  const it = findItem(store.activeSession(), itemId)?.item;
+  if (it?.ride && !it.ride.logged && !(await confirmSheet('Ride again?', 'The last ride on this exercise isn’t logged yet; a new ride replaces it.', { ok: 'Ride again' }))) return;
+  const t = now();
+  await update((x) => (x.clockStartedAt == null ? clock.start(x, t) : clock.resume(x, t)));
+  startRide(itemId).catch((e) => toast(e.message));
+  if (isPureCardio() || protoRunning(it?.protocol)) openRideView(endRide);
+}
+
+/** Stop the ride, keep it on the exercise, show the chart. */
+async function endRide() {
+  const r = await stopRide();
+  if (!r) return;
+  if (r.series.length < 2 && r.summary.timeSec < 1) { toast('Nothing recorded from the bike'); return; }
+  const ride = { ...r.summary, chart: r.series.length > 1 ? thumbnail(r.series) : null, logged: false };
+  await update((x) => { const it = findItem(x, r.itemId)?.item; if (it) it.ride = ride; });
+  openRideDone(ride, r.series, () => logRide(r.itemId));
+}
+
+function logRide(itemId) {
+  const it = findItem(store.activeSession(), itemId)?.item;
+  if (it?.ride) openLogSheet(itemId, 'cardio', null, rideValues(it.ride));
+}
+
+function bikeView(it) {
+  if (!isBikeExercise(store.exerciseById(it.exerciseId))) return null;
+  return bikePanel(it, { full: isPureCardio(), start: () => beginRide(it.id), stop: endRide, log: () => logRide(it.id) });
+}
+
 // ---------- finish / discard ----------
-export function openFinishSheet() {
+export async function openFinishSheet() {
+  if (bikeRide()) { await endRide(); return; } // stop the ride first: chart → Log set, then Finish again
   const s = store.activeSession();
   if (!s) return;
   const sets = s.sections.reduce((n, x) => n + x.items.reduce((m, i) => m + i.sets.length, 0), 0);
   const t = clock.totals(s, now());
   const c = computeCredit(s);
   const earned = [c.heavy && 'Heavy', c.zone2 && 'Zone 2', c.hiit && 'HIIT', c.split && `${label(SPLITS, c.split)} ✓`].filter(Boolean);
+  const unlogged = s.sections.flatMap((x) => x.items).filter((i) => i.ride && !i.ride.logged);
   openSheet((close) => h('div', { class: 'stack' },
     sheetHead('Finish session', close),
     h('div', { class: 'grid-3' },
       stat(fmtClock(t.totalSec), 'total'), stat(fmtClock(t.workSec), 'work'), stat(fmtClock(t.restSec), 'rest')),
     h('p', null, `${sets} sets logged.`),
     h('div', { class: 'row-wrap' }, earned.length ? earned.map((e) => h('span', { class: 'badge good' }, e)) : h('span', { class: 'muted small' }, 'Counts toward no weekly goal yet.')),
+    unlogged.length ? h('div', { class: 'card stack' },
+      h('p', { class: 'small' }, 'A bike ride isn’t logged yet, so it doesn’t count toward goals.'),
+      ...unlogged.map((it) => h('button', { class: 'btn btn-block', onclick: () => { close(); logRide(it.id); } }, icon('plus'), `Log ride: ${it.name}`))) : null,
     h('p', { class: 'faint small' }, 'Exercises without logged sets are left out of history.'),
     sets ? h('button', { class: 'btn btn-primary btn-big', onclick: async () => { close(); await finish(); } }, icon('check'), 'Save session') : null,
     h('button', { class: 'btn btn-danger btn-block', onclick: async () => {
-      if (await confirmSheet('Discard this session?', 'Nothing from it will be saved.', { ok: 'Discard', danger: true })) { close(); await store.deleteSession(s.id); location.hash = '#/'; toast('Session discarded'); }
+      if (await confirmSheet('Discard this session?', 'Nothing from it will be saved.', { ok: 'Discard', danger: true })) { close(); if (bikeRide()) await cancelRide(); await store.deleteSession(s.id); location.hash = '#/'; toast('Session discarded'); }
     } }, 'Discard session')), { label: 'Finish session' });
 }
 
@@ -335,7 +405,7 @@ async function finish() {
     y.endedAt = t;
     y.status = 'done';
     y.rest = null;
-    for (const sec of y.sections) sec.items = sec.items.filter((i) => i.sets.length || i.protocol);
+    for (const sec of y.sections) sec.items = sec.items.filter((i) => i.sets.length || i.protocol || i.ride);
     y.sections = y.sections.filter((sec) => sec.items.length);
     return y;
   });
@@ -384,6 +454,7 @@ function itemView(it, category) {
         class: 'set-pill', onclick: (e) => { e.stopPropagation(); openLogSheet(it.id, category, i); },
       }, summarizeSets([st])))) : null),
     category === 'cardio' ? protocolView(it) : null,
+    category === 'cardio' ? bikeView(it) : null,
     h('div', { class: 'ex-actions' },
       h('button', { class: 'btn btn-primary', style: { flex: 2 }, onclick: () => openLogSheet(it.id, category) }, icon('plus'), 'Log set'),
       videoButton(store.exerciseById(it.exerciseId)?.videoUrl || it.legacy?.videoUrl, it.name),

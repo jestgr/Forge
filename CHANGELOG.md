@@ -184,3 +184,33 @@
   typed hours win over the watch; null when unknown) and `sleepGoal` (hours, Settings → Goals). Test added. forge-v19.
 - Rollback: `git revert c339fad`
 - 2026-11-02: merged `feat/preflight-sleep` into `main` (fast-forward, Jeff's OK). Rollback: move main back to `82953aa`.
+
+## 2026-11-11 — Echelon bike: data decoder (branch `task/echelon-bike-connection`)
+- `ad936b6` `core/bike.js` (+ tests): decodes the bike's Bluetooth data (Echelon's own protocol and standard FTMS
+  Indoor Bike Data) and summarises a ride into a cardio set (time, miles, mph, avg HR). Not wired into the UI yet. forge-v20.
+- Rollback: `git revert ad936b6`
+- `f5e09fc` Android: app-local `EchelonBike` plugin (Bluetooth LE: finds a bike named "ECH…", subscribes, writes what JS
+  sends). Bluetooth permissions added to the manifest. Bike counters now count only what was gained after connecting.
+  Rollback: `git revert f5e09fc`
+- `d94db1f` Cardio card (Android app only): **Connect Echelon bike** → live time / miles / rpm / resistance; **Stop & save
+  ride** adds a set (time, miles, mph) and keeps avg/max rpm + avg resistance on the exercise. Finishing the session
+  saves a running ride first; ride time counts toward Zone 2 like any cardio set. UI test with a fake bike.
+  Rollback: `git revert d94db1f`
+- 2026-11-12 `59b4e70` Echelon ride, full version (Jeff's answers): bike button only on bike exercises (Stationary Bike or
+  library tag "Echelon bike"); Pure Cardio → full-screen ride view, cardio add-on → small live panel in the card;
+  rpm / estimated watts / resistance big, time / miles / mph / kcal small; dropout → retries every 5 s for 2 min, ride
+  kept, then Reconnect; Stop → chart of every second (touch for values) → Log set pre-filled to check; saved: summary +
+  small chart picture (no per-second data); calories from watts, compared with the watch in History; Settings → Bike
+  simulator (works in the browser too). Docs: `docs/ECHELON-TEST.md` (on-bike checklist). forge-v20.
+  Rollback: `git revert 59b4e70`
+- 2026-11-12: pushed `task/echelon-bike-connection` (Jeff's OK); Android run 43220192459 → APK on release `android-preview` (commit `0ca081d`). Rollback: re-run the workflow on `rework` to restore the previous preview APK.
+- 2026-11-12: `docs/PASSDOWN.md` — state of the Echelon work and how to pick it up. Rollback: git revert <this commit>
+- 2026-11-23 (task/improve-bike-connection) `6dc916f` Core: heart-rate decoding + zones, best 1/5/20-min watts, 5-min splits, work (kJ). forge-v21. Rollback: `git revert 6dc916f`
+- 2026-11-23 `7bf9783` Live heart rate: Android `HeartRate` plugin (Garmin "Broadcast Heart Rate" / chest strap), remembered device, auto-connect, retry; HR simulator. Rollback: `git revert 7bf9783`
+- 2026-11-23 `f01f239` Ride screens: heart rate + zone, live averages, 15-min live chart (watts + resistance; drag back in time); Ride done: HR chart, time in zones, best efforts vs all-time, 5-min splits, work; Settings → heart-rate device. Rollback: `git revert f01f239`
+- 2026-11-23 (task/improve-bike-connection) Android → Obtainium: `android.yml` builds a signed debug APK on push to main / task/** / rework and publishes pre-release `debug-<N>` (newest 3 kept); gradle signs debug + release with the one Forge key from `SIGNING_*` env vars; `versionCode` from `VERSION_CODE`. Same key as before (no reinstall). D62. Rollback: `git revert d713994`
+- 2026-11-23: pushed `task/improve-bike-connection` (Jeff); Android run 45255130534 (#14) → tests 130 pass, HeartRatePlugin compiles, signed with the Forge key → pre-release `debug-14` (`forge-debug-14.apk`, versionCode 14). Rollback: `gh release delete debug-14 --cleanup-tag`
+- 2026-11-23 `afd107a` 4×4 on the bike: combined ride screen (4×4 countdown + heart-rate target 85–95 % of max during hard intervals), hard intervals shaded on live and end charts, per-interval table in Ride done; runner engine split out (`createIntervals`); 5-min splits table style fixed. forge-v22. D63. Rollback: `git revert afd107a` (and the runner refactor: `git revert cc51d0b`)
+- 2026-11-23 `3cd6305` Checked (Jeff): a completed 4×4 on a cardio add-on earns HIIT (+ Zone 2) alongside Heavy / split — rule unchanged, now tested (core + end-to-end with bike). Fixed: ride screen crash when the 4×4 time was already up on opening. forge-v22. Rollback: `git revert 3cd6305`
+- 2026-11-24: pushed (Jeff); Android run #15 → tests 135 pass, signed with the Forge key → pre-release `debug-15` (forge-v22, 4×4 on the bike). Rollback: `gh release delete debug-15 --cleanup-tag`
+- 2026-11-25: merged `task/improve-bike-connection` (incl. `task/echelon-bike-connection`) into `main` (Jeff: "works well enough for now"); forge-v22 goes to the web app and a `debug-<N>` APK builds from main. TASK.md archived as `docs/TASK-improve-bike-connection.md`; PASSDOWN rewritten. Rollback: `git revert -m 1 <merge commit "Merge task/improve-bike-connection">`

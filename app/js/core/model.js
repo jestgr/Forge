@@ -9,7 +9,7 @@
  *
  * @typedef {{ sets?: number|null, reps?: number|string|null, restSec?: number|null, durationSec?: number|null }} Targets
  * @typedef {{ id: string, name: string, categories: Category[], splits: Split[], equipment: Equip[],
- *   tracking: Field[], targets: Targets, notes?: string, videoUrl?: string,
+ *   tracking: Field[], targets: Targets, notes?: string, videoUrl?: string, bike?: boolean,
  *   builtIn: boolean, modified?: boolean, deleted?: boolean, updatedAt?: number }} Exercise
  *
  * @typedef {{ at: number, reps?: number, weight?: number, timeSec?: number, distance?: number,
@@ -17,7 +17,7 @@
  * @typedef {{ kind: '4x4', startedAt: number, completedAt: number|null, hardDone: number, endedAt?: number|null,
  *   pausedMs?: number, pausedAt?: number|null, skipSec?: number }} Protocol
  * @typedef {{ id: string, exerciseId: string, name: string, targets: Targets, tracking?: Field[],
- *   sets: LoggedSet[], protocol?: Protocol|null, legacy?: any }} SessionItem
+ *   sets: LoggedSet[], protocol?: Protocol|null, ride?: import('./bike.js').RideSummary|null, legacy?: any }} SessionItem
  * @typedef {{ category: Category, items: SessionItem[] }} Section
  * @typedef {{ heavy: boolean, zone2: boolean, hiit: boolean, split: Split|null }} Credit
  * @typedef {{ id: string, kind: 'workout'|'fallback'|'watch', name?: string, split: Split|null, includeCardio: boolean,
