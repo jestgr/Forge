@@ -17,12 +17,12 @@ metrics: HR zones, best efforts, live averages, work + splits.
 - [x] Tests (core + UI with simulator incl. HR dropout); screenshots in headless Chrome; `npm run check` green (130 + new asserts).
 - [x] forge-v21; CHANGELOG, DECISIONS, on-bike checklist §7 in `docs/ECHELON-TEST.md`.
 - [x] Pushed; run #14 built `debug-14` (Obtainium).
-- [ ] Jeff: install via Obtainium, then try §7 on the bike.
+- [x] Jeff: installed via Obtainium, tried §7 on the bike (2026-11-24: "worked great").
 
 ## Part 2 — 4×4 on the bike (Jeff, 2026-11-23)
 - [x] Combined screen (4×4 countdown in the ride view), HR target during hard, intervals on charts + table (D63). forge-v22.
 - [x] Pushed; run #15 built `debug-15`.
-- [ ] Jeff: Obtainium update → try §8 of `docs/ECHELON-TEST.md`.
+- [x] Jeff: "works well enough for now" → merged into `main` 2026-11-25. §8 (4×4 on the bike) not formally run yet.
 
 ## Progress
 - [x] Core metrics + tests (6dc916f).
@@ -31,5 +31,6 @@ metrics: HR zones, best efforts, live averages, work + splits.
 - [x] Docs.
 
 ## Open questions
-1. Does your Garmin model broadcast heart rate over **Bluetooth** (not only ANT+)? Venu 2 / newer usually do; we'll see on the bike.
-2. OK to push this branch and build a test APK?
+None open. (Garmin Venu 3 broadcasts over Bluetooth — works; pushes were OK'd by Jeff.)
+
+**Task closed 2026-11-25: merged into `main`.**
