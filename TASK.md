@@ -10,12 +10,16 @@ Brief: `homelab-audit/ideas/BRIEF-forge-small-bugs.md` (Office Manager, 2026-12-
 - G5 last week's undecided watch workouts keep their card until end of Tuesday, marked "last week"; count for their own week.
 
 ## Done when
-- [ ] A test per bug that fails on 0cb783b and passes now; `npm run check` passes (135 before)
-- [ ] Saved sessions open unchanged; backup / restore still work
-- [ ] Version bump, DECISIONS, CHANGELOG with rollback
+- [x] A test per bug that fails on 0cb783b and passes now; `npm run check` passes (135 before)
+- [x] Saved sessions open unchanged; backup / restore still work
+- [x] Version bump, DECISIONS, CHANGELOG with rollback
 
 ## Progress
 - [x] Read code, all five look real
+- [x] G1–G3 fixed with tests (a86cf68)
+- [x] G4 reproduced in a UI test, then fixed (aa55fec)
+- [x] G5 fixed with tests (ae2b7e1)
+- [x] forge-v23, DECISIONS D64–D67, CHANGELOG, PASSDOWN; 143 tests pass
 
 ## Open questions
 (none)

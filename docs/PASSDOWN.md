@@ -5,6 +5,8 @@ Last updated: 2026-11-25 (bike work merged into `main`). Read this first when pi
 `docs/TASK-echelon-bike-connection.md`, `docs/TASK-improve-bike-connection.md`.
 
 ## Where things stand
+- **2026-12-26: `task/brief-forge-small-bugs`** (from `main`, forge-v23, five small bugs, D64–D67) is committed, **not
+  pushed or merged**. Waiting for Jeff. The lines below describe `main`.
 - **`main` has everything** (2026-11-25): Echelon bike connection, live heart rate from the Garmin watch,
   15-min live chart (watts + resistance), HR zones, best efforts, splits, work, and the 4×4 on the bike.
   Version `forge-v22`. `npm run check` green (135 tests). No open task branch.

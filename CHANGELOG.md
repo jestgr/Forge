@@ -215,3 +215,8 @@
 - 2026-11-24: pushed (Jeff); Android run #15 → tests 135 pass, signed with the Forge key → pre-release `debug-15` (forge-v22, 4×4 on the bike). Rollback: `gh release delete debug-15 --cleanup-tag`
 - 2026-11-25: merged `task/improve-bike-connection` (incl. `task/echelon-bike-connection`) into `main` (Jeff: "works well enough for now"); forge-v22 goes to the web app and a `debug-<N>` APK builds from main. TASK.md archived as `docs/TASK-improve-bike-connection.md`; PASSDOWN rewritten. Rollback: `git revert -m 1 <merge commit "Merge task/improve-bike-connection">`
 - 2026-12-08 — Bump GitHub Actions versions in `.github/workflows/` (`checkout@v7`, `setup-node@v7`, `setup-java@v6`, `configure-pages@v6`, `upload-pages-artifact@v5`, `deploy-pages@v5`) (task/bump-the-github-actions-versions-in) — roll back: `git revert <this commit>`
+- 2026-12-26 — Bike readings slower than one a second no longer show as low watts / missing zone time; progression tip only names a weight where the target was done; paused time no longer counts as rest (task/brief-forge-small-bugs) — roll back: `git revert a86cf68`
+- 2026-12-26 — Editing a set keeps distance and heart rate from the ride (task/brief-forge-small-bugs) — roll back: `git revert aa55fec`
+- 2026-12-26 — Last week's undecided watch workouts stay until the end of Tuesday, marked “last week” (task/brief-forge-small-bugs) — roll back: `git revert ae2b7e1`
+- 2026-12-26 — forge-v23; D64–D67, TASK.md, PASSDOWN (task/brief-forge-small-bugs) — roll back: `git revert <this commit>`. After a merge and push, undo everything with `git revert -m 1 <merge commit>`, bump the version again and push.
+
