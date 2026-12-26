@@ -149,7 +149,7 @@ test('readings slower than one a second are held over short gaps: same power and
     const w = estWatts(80, 15);
     assert.deepEqual([s.avgWatts, s.best[60], s.best[1200]], [w, w, w], `every ${step} ms`);
     assert.equal(s.zones.reduce((a, b) => a + b), Math.round((1_500_000 - (1_500_000 % step)) / 1000) + 1, `zone seconds, every ${step} ms`);
-    assert.equal(s.timeSec, 1500);
+    assert.equal(s.timeSec, Math.floor((1_500_000 - (1_500_000 % step)) / 1000)); // the bike's own counter
     assert.equal(s.distanceMi, 0.93);
   }
 });

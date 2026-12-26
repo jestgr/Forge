@@ -204,8 +204,12 @@ function openLogSheet(itemId, category, setIndex = null, preset = null) {
     tip ? h('p', { class: 'small muted' }, tip.text) : null,
     ...fields.map((f) => stepper(f, values)),
     h('button', { class: 'btn btn-primary btn-big', onclick: async () => {
-      const set = { at: editing ? item.sets[setIndex].at : now() };
-      for (const f of fields) { const n = parseFloat(values[f]); if (isFinite(n) && n > 0) set[fieldKey(f)] = n; }
+      // Editing keeps whatever this screen doesn't show (e.g. distance and heart rate from a ride).
+      const set = editing ? { ...item.sets[setIndex] } : { at: now() };
+      for (const f of fields) {
+        const n = parseFloat(values[f]);
+        if (isFinite(n) && n > 0) set[fieldKey(f)] = n; else delete set[fieldKey(f)];
+      }
       if (Object.keys(set).length === 1) { toast('Enter at least one value'); return; }
       close();
       await update((x) => {
