@@ -40,3 +40,16 @@ test('suggest: hold at RPE 9+, first time, reps-only, timed', () => {
   assert.match(suggest([{ sets: [{ at: 1, timeSec: 60 }, { at: 2, timeSec: 60 }] }], { sets: 2, durationSec: 60 }, 'mobility').text, /1:05/);
   assert.match(suggest([{ sets: [S(10, 50), S(10, 50), S(12, 50)] }], { sets: 3, reps: '8-12' }, 'resistance').text, /Repeat 50 lb/);
 });
+
+test('suggest: the weight named is one where the target number of sets was done', () => {
+  const t = { sets: 3, reps: 10 };
+  const twice = (sets) => suggest([{ sets }, { sets }], t, 'resistance');
+  const pyramid = twice([S(10, 95), S(10, 115), S(10, 135)]);
+  assert.doesNotMatch(pyramid.text, /Hit the target|try/);
+  assert.equal(pyramid.weight, 135);
+  const missed = twice([S(10, 100), S(10, 100), S(10, 100), S(3, 135)]);
+  assert.equal(missed.text, 'Hit the target at 100 lb. You also went up to 135 lb.');
+  assert.equal(missed.weight, 100);
+  // Lighter warm-ups don't stop the advice.
+  assert.equal(twice([S(10, 95), S(10, 135), S(10, 135), S(10, 135)]).weight, 140);
+});

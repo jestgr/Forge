@@ -1,21 +1,21 @@
-# Task: Bump GitHub Actions versions
+# Task: five small bugs (G1–G5)
+
+Brief: `homelab-audit/ideas/BRIEF-forge-small-bugs.md` (Office Manager, 2026-12-26). Branch `task/brief-forge-small-bugs` from `main` (0cb783b).
 
 ## Goal
-Bump the GitHub Actions versions in `.github/workflows/` (`android.yml` and `deploy.yml`) to current releases, with no other functional changes.
+- G1 bike readings slower than 1/s: hold the last reading over gaps up to 5 s; longer gaps stay gaps.
+- G2 "Hit the target at X lb" only for a weight where the target number of sets was done.
+- G3 paused time never counts as rest or work.
+- G4 editing a set keeps the fields the edit screen doesn't show (distance, heart rate).
+- G5 last week's undecided watch workouts keep their card until end of Tuesday, marked "last week"; count for their own week.
 
 ## Done when
-- [x] All GitHub Actions in `.github/workflows/android.yml` and `.github/workflows/deploy.yml` are checked against current releases and updated where newer major releases exist
-- [x] Compatibility of updated action inputs/outputs verified
-- [x] `npm run check` passes
-- [x] `CHANGELOG.md` updated and changes committed on `task/bump-the-github-actions-versions-in`
+- [ ] A test per bug that fails on 0cb783b and passes now; `npm run check` passes (135 before)
+- [ ] Saved sessions open unchanged; backup / restore still work
+- [ ] Version bump, DECISIONS, CHANGELOG with rollback
 
 ## Progress
-- [x] Read applab rules, project rules, job card, and workflow files
-- [x] Created `TASK.md`
-- [x] Checked current stable releases and breaking changes for all 6 GitHub Actions (`checkout@v7`, `setup-node@v7`, `setup-java@v6`, `configure-pages@v6`, `upload-pages-artifact@v5`, `deploy-pages@v5`)
-- [x] Updated `.github/workflows/android.yml` and `.github/workflows/deploy.yml` (version tags only, no other changes)
-- [x] Validated workflow YAML and ran `npm run check` (tsc clean, 135/135 tests pass)
-- [x] Updated `CHANGELOG.md` and ticked `Done when`
+- [x] Read code, all five look real
 
 ## Open questions
 (none)

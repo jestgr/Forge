@@ -55,6 +55,10 @@ function hitTargets(sets, t) {
 
 const topWeight = (sets) => Math.max(0, ...sets.map((s) => s.weight || 0));
 
+/** Heaviest weight at which the target number of sets was done (0 = none). Sets at other weights don't count. */
+const hitWeight = (sets, t) => Math.max(0, ...sets.map((s) => s.weight || 0)
+  .filter((w) => w > 0 && hitTargets(sets.filter((s) => s.weight === w), t)));
+
 /**
  * Progression suggestion from recent history.
  * @param {{ sets: LoggedSet[] }[]} hist newest first
@@ -70,11 +74,13 @@ export function suggest(hist, targets, category) {
   if (lastRpe >= 9) return { text: `Hold: last time was very hard (RPE ${lastRpe}). Repeat ${summarizeSets(last.sets)}.`, weight: topWeight(last.sets) || undefined };
   const w = topWeight(last.sets);
   if (w > 0) {
-    if (hitTargets(last.sets, t) && prev && topWeight(prev.sets) === w && hitTargets(prev.sets, t)) {
+    const hit = hitWeight(last.sets, t);
+    if (hit && hit < w) return { text: `Hit the target at ${hit} lb. You also went up to ${w} lb.`, weight: hit };
+    if (hit && prev && hitWeight(prev.sets, t) === w) {
       const next = w + (w >= 100 ? 5 : 2.5);
       return { text: `Hit the target twice at ${w} lb — try ${next} lb.`, weight: next };
     }
-    if (hitTargets(last.sets, t)) return { text: `Hit the target at ${w} lb — repeat it once more, then add weight.`, weight: w };
+    if (hit) return { text: `Hit the target at ${w} lb — repeat it once more, then add weight.`, weight: w };
     return { text: `Repeat ${w} lb and aim for all ${t.sets} × ${t.reps ?? '?'}.`, weight: w };
   }
   if (t.durationSec && !t.reps && last.sets.some((s) => s.timeSec)) {

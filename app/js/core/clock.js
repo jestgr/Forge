@@ -51,17 +51,17 @@ export function interval(s, now) {
   return { mode: s.pausedAt != null ? 'paused' : 'work', sec: (t - (s.workSince ?? s.clockStartedAt)) / 1000 };
 }
 
-/** After a set is logged: start a rest (if any) and add the finished work. */
+/** After a set is logged: start a rest (if any) and add the finished work. A paused clock resumes first. */
 export function afterSet(s, now, restSec) {
-  const base = closeRest(s, now);
+  const base = closeRest(resume(s, now), now);
   const workMs = (base.workMs || 0) + Math.max(0, now - (base.workSince ?? base.clockStartedAt ?? now));
   return { ...base, workMs, rest: restSec > 0 ? { startedAt: now, targetSec: restSec } : null, workSince: restSec > 0 ? null : now, lastSetAt: now };
 }
 
-/** End a rest now (skip) or account for an expired one. */
+/** End a rest now (skip) or account for an expired one. While paused, the rest ends at the pause. */
 export function closeRest(s, now) {
   if (!s.rest) return s;
-  const restEnd = Math.min(now, s.rest.startedAt + s.rest.targetSec * 1000);
+  const restEnd = Math.min(s.pausedAt ?? now, s.rest.startedAt + s.rest.targetSec * 1000);
   return { ...s, rest: null, restMs: (s.restMs || 0) + Math.max(0, restEnd - s.rest.startedAt), workSince: restEnd };
 }
 

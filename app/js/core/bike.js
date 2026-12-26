@@ -104,7 +104,7 @@ export function estWatts(cadence, resistance) {
   return Math.round(1.090112 ** resistance * 1.015343 ** cadence * 7.228958);
 }
 
-/** Gaps longer than this (e.g. while disconnected) don't add energy. */
+/** Readings are held over gaps up to this long; longer ones (disconnect, stop) add no energy, power or zone time. */
 const MAX_GAP_SEC = 5;
 
 /** @typedef {BikeReading & { at: number }} Sample */
@@ -170,8 +170,9 @@ export function kcalFrom(samples) {
 }
 
 /**
- * One point per second since the first sample (last reading in that second). Seconds without data
- * (e.g. while disconnected) are left out, so the chart shows a gap.
+ * One point per second since the first sample (last reading in that second). The bike can report less than once
+ * a second, so a reading is held until the next one if that comes within MAX_GAP_SEC. Longer gaps (e.g. while
+ * disconnected) are left out, so the chart shows a gap.
  * @param {Sample[]} samples
  * @returns {{ t: number, cadence: number, watts: number, resistance: number|null, hr: number|null, hard: number|null }[]}
  */
@@ -180,7 +181,12 @@ export function perSecond(samples) {
   const t0 = samples[0].at;
   /** @type {Map<number, Sample>} */
   const by = new Map();
-  for (const x of samples) by.set(Math.round((x.at - t0) / 1000), x);
+  const sec = (/** @type {Sample} */ x) => Math.round((x.at - t0) / 1000);
+  samples.forEach((x, i) => {
+    by.set(sec(x), x);
+    const next = samples[i + 1];
+    if (next && next.at - x.at <= MAX_GAP_SEC * 1000) for (let t = sec(x) + 1; t < sec(next); t++) by.set(t, x);
+  });
   return [...by.entries()].sort((a, b) => a[0] - b[0])
     .map(([t, x]) => ({ t, cadence: x.cadence ?? 0, watts: x.powerW ?? 0, resistance: x.resistance ?? null, hr: x.hr ?? null, hard: x.hard ?? null }));
 }

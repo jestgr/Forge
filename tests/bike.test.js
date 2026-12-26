@@ -138,3 +138,24 @@ test('watch workout overlapping at least half the ride is used for the calorie c
   assert.equal(watchMatch(ride, { a: w('a', 1900, 5000), b: w('b', 900, 1800) })?.id, 'b');
   assert.equal(watchMatch({ startedAt: null, endedAt: null }, { b: w('b', 900, 1800) }), null);
 });
+
+test('readings slower than one a second are held over short gaps: same power and zone time', () => {
+  for (const step of [1100, 1250, 2000, 5000]) {
+    const ride = createRide({ maxHr: 180 });
+    ride.add({ resistance: 15 }, 0);
+    ride.add({ hr: 150 }, 0);
+    for (let at = 0; at <= 1_500_000; at += step) ride.add({ cadence: 80, elapsedSec: Math.floor(at / 1000), distanceKm: at / 1e6 }, at);
+    const s = ride.summary();
+    const w = estWatts(80, 15);
+    assert.deepEqual([s.avgWatts, s.best[60], s.best[1200]], [w, w, w], `every ${step} ms`);
+    assert.equal(s.zones.reduce((a, b) => a + b), Math.round((1_500_000 - (1_500_000 % step)) / 1000) + 1, `zone seconds, every ${step} ms`);
+    assert.equal(s.timeSec, 1500);
+    assert.equal(s.distanceMi, 0.93);
+  }
+});
+
+test('a gap over 5 s stays a gap: no power or zone time in it', () => {
+  const x = (at, powerW) => ({ at, powerW, cadence: 80, hr: 150 });
+  const pts = perSecond([x(0, 100), x(2000, 100), x(60_000, 100), x(61_000, 100)]);
+  assert.deepEqual(pts.map((p) => p.t), [0, 1, 2, 60, 61]);
+});

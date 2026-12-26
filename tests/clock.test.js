@@ -49,3 +49,27 @@ test('pause during rest keeps the remaining rest', () => {
   assert.equal(iv.mode, 'rest');
   assert.equal(iv.sec, 30);
 });
+
+test('pausing during a rest: the pause is never rest, also when finishing or skipping while paused', () => {
+  let s = clock.start(s0, 0);
+  s = clock.afterSet(s, sec(60), 90);
+  s = clock.pause(s, sec(80));
+  const want = { totalSec: 80, workSec: 60, restSec: 20 };
+  assert.deepEqual(clock.totals(s, sec(680)), want, 'finish screen while paused');
+  // What finishing saves: close the rest, resume, end.
+  const done = { ...clock.resume(clock.closeRest(s, sec(680)), sec(680)), endedAt: sec(680) };
+  assert.deepEqual(clock.totals(done, sec(999)), want, 'saved session');
+  const skipped = clock.resume(clock.closeRest(s, sec(300)), sec(400));
+  assert.deepEqual(clock.totals(skipped, sec(410)), { totalSec: 90, workSec: 70, restSec: 20 }, 'skip while paused');
+});
+
+test('logging a set while paused resumes: work + rest never exceeds the total', () => {
+  let s = clock.start(s0, 0);
+  s = clock.afterSet(s, sec(60), 90);
+  s = clock.pause(s, sec(80));
+  s = clock.afterSet(s, sec(500), 90);
+  assert.equal(clock.isPaused(s), false);
+  assert.deepEqual(clock.totals(s, sec(530)), { totalSec: 110, workSec: 60, restSec: 50 }); // 20 s before the pause + 30 s of the new rest
+  const later = clock.totals(s, sec(700));
+  assert.ok(later.workSec + later.restSec <= later.totalSec);
+});
