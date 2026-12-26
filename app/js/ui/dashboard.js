@@ -13,7 +13,7 @@ import { unlockAudio } from '../platform/cues.js';
 import { setDaily } from '../platform/health.js';
 import { FIELDS, sleepHoursOf } from '../core/metrics.js';
 import * as hc from '../platform/healthconnect.js';
-import { pending, suggest, overlapping, toSession, workoutLabel } from '../core/watch.js';
+import { pending, suggest, overlapping, toSession, workoutLabel, isLastWeek } from '../core/watch.js';
 import { pendingEfforts, EFFORT_TYPE } from '../core/effort.js';
 import { exportBackup } from './settings.js';
 
@@ -157,7 +157,7 @@ function workoutCards(now) {
       const facts = [fmtMinutes(w.durationSec / 60), w.avgHr ? `avg ${w.avgHr} bpm` : '', w.maxHr ? `max ${w.maxHr}` : '',
         w.kcal ? `${Math.round(w.kcal)} kcal` : '', w.distanceM ? `${(w.distanceM / 1609.344).toFixed(2)} mi` : ''].filter(Boolean).join(' · ');
       return h('div', { class: 'card stack' },
-        h('div', { class: 'spread' }, h('h3', null, workoutLabel(w.type)), h('span', { class: 'faint small' }, `${fmtDate(w.start)} ${timeOf(w.start)}`)),
+        h('div', { class: 'spread' }, h('h3', null, workoutLabel(w.type)), h('span', { class: 'faint small' }, `${isLastWeek(w, now) ? 'last week · ' : ''}${fmtDate(w.start)} ${timeOf(w.start)}`)),
         h('p', { class: 'muted small' }, facts),
         w.type === EFFORT_TYPE ? h('p', { class: 'faint small' }, 'No workout was started — your heart rate stayed up.') : null,
         over ? h('p', { class: 'small', style: { color: 'var(--ember)' } }, `During your Forge session (${sessionTitle(over)}) — probably Ignore.`) : null,

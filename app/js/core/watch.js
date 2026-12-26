@@ -66,13 +66,18 @@ export function suggest(w, sessions = []) {
 
 export const sessionId = (w) => 'w_' + w.id;
 
+/** Did this workout happen before the week containing `now`? (Its card says "last week".) */
+export const isLastWeek = (w, now) => w.start < weekStart(now);
+
 /**
- * Workouts still waiting for a choice: this week (Sun–Sat), not chosen, not ignored.
+ * Workouts still waiting for a choice: this week (Sun–Sat), plus last week's until the end of Tuesday (a
+ * Saturday workout often syncs late). Not chosen, not ignored. Each counts for the week it was done in.
  * @param {Record<string, WatchWorkout>} all @param {any[]} sessions @param {string[]} ignored @param {number} now
  */
 export function pending(all, sessions, ignored, now) {
-  const from = weekStart(now);
-  const to = addDays(from, 7);
+  const week = weekStart(now);
+  const from = now < addDays(week, 3) ? addDays(week, -7) : week; // Sun, Mon, Tue reach back a week
+  const to = addDays(week, 7);
   const have = new Set(sessions.map((s) => s.id));
   return Object.values(all || {})
     .filter((w) => w.start >= from && w.start < to && !have.has(sessionId(w)) && !(ignored || []).includes(w.id))

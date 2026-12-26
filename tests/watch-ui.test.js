@@ -71,3 +71,17 @@ test('history calendar shows marks and a legend', async () => {
   assert.ok(body.querySelectorAll('.m-zone2').length >= 2, 'day dot + legend');
   assert.ok(body.querySelectorAll('.m-steps').length >= 2);
 });
+
+test('a workout from last week is marked “last week” early in the new week', async () => {
+  g.setHash('#/');
+  await tick(30);
+  const realNow = Date.now;
+  const monday = new Date(2027, 0, 4, 12).getTime();
+  const sat = new Date(2027, 0, 2, 17).getTime();
+  Date.now = () => monday;
+  try {
+    await store.setSetting('watchWorkouts', { late: { id: 'late', type: 'running', start: sat, end: sat + 3600000, durationSec: 3600 } });
+    await tick(30);
+    assert.ok(body.textContent.includes('last week · '));
+  } finally { Date.now = realNow; }
+});
